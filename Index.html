@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KaroDeck – Karaoke Onepage & Spotify Companion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            surface: '#0f1117',
+            card: '#161922'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.16);
+      --accent-glow: rgba(34, 211, 238, 0.45);
+      --stage-size: 40px;
+    }
+    body[data-accent="violet"] {
+      --accent: #a78bfa;
+      --accent-soft: rgba(167, 139, 250, 0.16);
+      --accent-glow: rgba(167, 139, 250, 0.45);
+    }
+    body[data-accent="amber"] {
+      --accent: #fbbf24;
+      --accent-soft: rgba(251, 191, 36, 0.16);
+      --accent-glow: rgba(251, 191, 36, 0.45);
+    }
+    body[data-accent="emerald"] {
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.16);
+      --accent-glow: rgba(52, 211, 153, 0.45);
+    }
+
+    body {
+      background-color: #090b10;
+      color: #e4e4e7;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent); }
+    .accent-ring:focus { outline: none; box-shadow: 0 0 0 2px var(--accent-glow); }
+
+    .stage-bg {
+      background:
+        radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 55%),
+        radial-gradient(circle at 15% 85%, rgba(255, 255, 255, 0.03), transparent 45%),
+        #0c0e14;
+    }
+
+    .active-lyric {
+      font-size: var(--stage-size);
+      line-height: 1.22;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-shadow: 0 0 26px var(--accent-glow);
+      background-image: linear-gradient(
+        90deg,
+        var(--accent) 0%,
+        #ffffff var(--prog, 0%),
+        rgba(244, 244, 245, 0.5) var(--prog, 0%)
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    .lyric-bar-track {
+      width: min(540px, 85%);
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px auto 0;
+    }
+
+    .lyric-bar-fill {
+      height: 100%;
+      width: var(--prog, 0%);
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+      border-radius: 999px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+    }
+
+    /* Dezente Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #090b10; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+    /* Vollbild-Klassen */
+    #appRoot:fullscreen .hide-in-fs { display: none !important; }
+    #appRoot:fullscreen #stageCard {
+      min-height: calc(100vh - 110px);
+      border-radius: 0;
+      border: 0;
+    }
+    @media (max-width: 640px) {
+      .active-lyric {
+        font-size: clamp(24px, 7.2vw, var(--stage-size));
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500/30" data-accent="cyan">
+  <div id="appRoot" class="min-h-screen flex flex-col bg-[#090b10]">
+
+    <!-- TOP BAR -->
+    <header class="hide-in-fs sticky top-0 z-30 border-b border-zinc-800/80 bg-[#090b10]/90 backdrop-blur">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl accent-soft-bg border border-zinc-700/70 flex items-center justify-center accent-text">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+          </div>
+          <div>
+            <div class="font-bold tracking-tight text-white leading-none">KaroDeck</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">Vocal-Cut &amp; Spotify Companion</div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <nav class="flex items-center gap-1 bg-zinc-900/90 p-1 rounded-xl border border-zinc-800 overflow-x-auto max-w-full">
+          <button data-tab="stage" class="tab-btn px-3 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap">Bühne</button>
+          <button data-tab="source" class="tab-btn px-3 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap">Spotify &amp; Datei</button>
+          <button data-tab="sync" class="tab-btn px-3 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap">Tap-to-Sync</button>
+          <button data-tab="setlist" class="tab-btn px-3 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap">Setlist <span id="setlistCount" class="ml-1 text-[11px] opacity-70">0</span></button>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1" title="Bühnenfarbe">
+            <button data-accent-pick="cyan" class="w-4 h-4 rounded-full bg-cyan-400 ring-offset-2 ring-offset-zinc-900" aria-label="Cyan"></button>
+            <button data-accent-pick="violet" class="w-4 h-4 rounded-full bg-violet-400 ring-offset-2 ring-offset-zinc-900" aria-label="Violet"></button>
+            <button data-accent-pick="emerald" class="w-4 h-4 rounded-full bg-emerald-400 ring-offset-2 ring-offset-zinc-900" aria-label="Emerald"></button>
+            <button data-accent-pick="amber" class="w-4 h-4 rounded-full bg-amber-400 ring-offset-2 ring-offset-zinc-900" aria-label="Amber"></button>
+          </div>
+          <button id="fullscreenBtn" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-600 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition" title="Vollbild (F)">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+            </svg>
+            <span class="hidden sm:inline">Vollbild</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed top-20 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-sm text-zinc-100 shadow-2xl max-w-sm"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 pt-4 pb-36">
+
+      <!-- TAB: STAGE -->
+      <section id="tab-stage" class="tab-panel space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+          <!-- Stage Display -->
+          <div id="stageCard" class="lg:col-span-8 stage-bg rounded-2xl border border-zinc-800 p-5 sm:p-8 flex flex-col justify-between min-h-[470px] relative overflow-hidden">
+            <!-- Stage Top Meta -->
+            <div class="flex flex-wrap items-start justify-between gap-3 z-10">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="stageModeBadge" class="text-[11px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full accent-soft-bg accent-text border border-zinc-700/60">Demo Synth</span>
+                  <span id="stageSingerBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-200 border border-zinc-700"></span>
+                </div>
+                <h1 id="stageTitle" class="text-xl sm:text-2xl font-bold text-white mt-2">–</h1>
+                <p id="stageArtist" class="text-sm text-zinc-400">–</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="fontMinusBtn" class="w-8 h-8 rounded-lg bg-zinc-900/90 border border-zinc-700/80 hover:border-zinc-500 text-xs font-bold text-zinc-200">A-</button>
+                <button id="fontPlusBtn" class="w-8 h-8 rounded-lg bg-zinc-900/90 border border-zinc-700/80 hover:border-zinc-500 text-xs font-bold text-zinc-200">A+</button>
+                <button id="stageExitFsBtn" class="hidden px-2.5 h-8 rounded-lg bg-zinc-900/90 border border-zinc-700 text-xs text-zinc-200">Exit</button>
+              </div>
+            </div>
+
+            <!-- Cue Countdown -->
+            <div id="cueWrap" class="h-8 flex items-center justify-center my-1 z-10">
+              <div id="cueDots" class="hidden items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/80 border border-zinc-700/70 text-xs font-semibold accent-text">
+                <span>Einsatz in</span>
+                <span id="cueNum" class="text-sm font-black tabular-nums">3</span>
+              </div>
+            </div>
+
+            <!-- Lyrics Viewport -->
+            <div class="flex-1 flex flex-col items-center justify-center text-center py-4 px-2 z-10 select-none min-h-[240px]">
+              <p id="lyricPrev" class="text-base sm:text-xl text-zinc-500 font-medium min-h-[28px] transition-all duration-300"></p>
+              <div class="my-5 w-full flex flex-col items-center">
+                <p id="lyricCurr" class="active-lyric px-2">Drück Play, dann geht’s los.</p>
+                <div class="lyric-bar-track">
+                  <div id="lyricBarFill" class="lyric-bar-fill"></div>
+                </div>
+              </div>
+              <p id="lyricNext1" class="text-lg sm:text-2xl text-zinc-300/90 font-semibold min-h-[30px] transition-all duration-300"></p>
+              <p id="lyricNext2" class="text-sm sm:text-lg text-zinc-500 font-medium mt-2 min-h-[24px] transition-all duration-300"></p>
+            </div>
+
+            <!-- Visualizer & Quick Nudge -->
+            <div class="z-10 space-y-2.5">
+              <canvas id="vizCanvas" class="w-full h-14 rounded-xl bg-zinc-950/60 border border-zinc-800/70"></canvas>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+                <div class="flex items-center gap-1.5">
+                  <span>Sync-Offset:</span>
+                  <button data-nudge="-2" class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-zinc-200">-2s</button>
+                  <button data-nudge="-0.5" class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-zinc-200">-0.5s</button>
+                  <span id="offsetReadout" class="min-w-[46px] text-center font-mono accent-text">0.0s</span>
+                  <button data-nudge="0.5" class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-zinc-200">+0.5s</button>
+                  <button data-nudge="2" class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-zinc-200">+2s</button>
+                </div>
+                <span class="hidden sm:inline text-zinc-500">Leertaste: Start/Pause • ←/→: ±5s • ↑/↓: Vocal-Cut</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Mixer & Companion Panel -->
+          <div class="hide-in-fs lg:col-span-4 space-y-4">
+
+            <!-- Spotify Embed Box (visible when track has Spotify URL) -->
+            <div id="spotifyEmbedCard" class="hidden rounded-2xl bg-card border border-zinc-800 p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  Spotify Companion
+                </h2>
+                <button id="syncToSpotifyBtn" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25">
+                  Text ab 0:00 starten
+                </button>
+              </div>
+              <div id="spotifyEmbedContainer" class="rounded-xl overflow-hidden bg-zinc-950 min-h-[152px]"></div>
+              <p class="text-[11px] leading-relaxed text-zinc-400">
+                Wegen DRM läuft Spotify im Embed getrennt vom Text-Timer. Starte den Song hier (oder per Spotify auf dem Handy) und drück <kbd class="px-1 py-0.5 rounded bg-zinc-800 text-zinc-200">Leertaste</kbd> – Feinjustierung geht unten über ±0.5s.
+              </p>
+            </div>
+
+            <!-- Vocal Remover & Audio Controls -->
+            <div class="rounded-2xl bg-card border border-zinc-800 p-4 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-white">Vocal-Remover &amp; Mix</h2>
+                <span id="dspModeNote" class="text-[11px] text-zinc-400">Demo: Direct-Mute</span>
+              </div>
+
+              <!-- Vocal Cut -->
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-zinc-300 font-medium">Gesang entfernen (Mid-Cut)</span>
+                  <span id="vocalCutVal" class="font-mono accent-text font-semibold">85%</span>
+                </div>
+                <input id="vocalCutSlider" type="range" min="0" max="100" value="85" class="w-full" />
+                <div class="flex justify-between text-[10px] text-zinc-500 mt-0.5">
+                  <span>Original</span>
+                  <span>Karaoke</span>
+                </div>
+              </div>
+
+              <!-- Bass Bypass -->
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-zinc-300">Bass-Bypass (Kick behalten)</span>
+                  <span id="bassFreqVal" class="font-mono text-zinc-300">180 Hz</span>
+                </div>
+                <input id="bassFreqSlider" type="range" min="80" max="340" step="10" value="180" class="w-full" />
+              </div>
+
+              <!-- Mono Safe -->
+              <label class="flex items-start gap-2.5 text-xs text-zinc-300 cursor-pointer select-none">
+                <input id="monoSafeCheck" type="checkbox" class="mt-0.5 rounded border-zinc-600 bg-zinc-800" />
+                <span>
+                  <span class="font-medium text-zinc-200">Mono-Box-Schutz</span>
+                  <span class="block text-[11px] text-zinc-500">Verhindert Auslöschung auf einzelnen Bluetooth-Boxen bei hohem Vocal-Cut.</span>
+                </span>
+              </label>
+
+              <hr class="border-zinc-800" />
+
+              <!-- Speed / Pitch -->
+              <div class="space-y-2">
+                <div class="flex justify-between text-xs">
+                  <span class="text-zinc-300">Tempo / Tonhöhe (eigene Datei)</span>
+                  <span id="rateVal" class="font-mono text-zinc-300">1.00×</span>
+                </div>
+                <input id="rateSlider" type="range" min="0.75" max="1.25" step="0.01" value="1" class="w-full" />
+                <label class="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer">
+                  <input id="preservePitchCheck" type="checkbox" checked class="rounded border-zinc-600 bg-zinc-800" />
+                  <span>Tonhöhe halten (nur Tempo ändern)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Live Mic Panel -->
+            <div class="rounded-2xl bg-card border border-zinc-800 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-semibold text-white">Live-Mikrofon</h2>
+                  <p class="text-[11px] text-zinc-500">Nur mit Kopfhörern – sonst Pfeifen.</p>
+                </div>
+                <button id="micToggleBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 transition">
+                  Mic starten
+                </button>
+              </div>
+              <div id="micControls" class="space-y-2.5 opacity-50 pointer-events-none transition">
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-zinc-400">Mikro-Lautstärke</span>
+                    <span id="micGainVal" class="font-mono text-zinc-300">80%</span>
+                  </div>
+                  <input id="micGainSlider" type="range" min="0" max="150" value="80" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-zinc-400">Echo / Raum</span>
+                    <span id="micEchoVal" class="font-mono text-zinc-300">25%</span>
+                  </div>
+                  <input id="micEchoSlider" type="range" min="0" max="70" value="25" class="w-full" />
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SOURCE (SPOTIFY & LOCAL FILE) -->
+      <section id="tab-source" class="tab-panel hidden space-y-4">
+        <div class="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-sm text-zinc-300">
+            <span class="font-semibold text-white">Klartext zu Spotify:</span> Direkte Gesangsentfernung aus Spotify-Streams blockiert Spotify per DRM. Entweder du nutzt den <strong class="accent-text">Companion-Modus</strong> (Spotify läuft parallel, Lyrics synchron hier) – oder du lädst eine <strong class="text-emerald-300">eigene MP3/WAV-Datei</strong> für den echten Browser-Vocal-Cut.
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Local Audio Dropzone -->
+          <div class="rounded-2xl bg-card border border-zinc-800 p-5 space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-white">1. Eigene Audiodatei (Vocal-Cut aktiv)</h2>
+              <p class="text-xs text-zinc-400 mt-1">MP3, WAV, OGG, M4A oder FLAC – bleibt komplett lokal im Browser, kein Upload auf fremde Server.</p>
+            </div>
+            <label id="audioDropzone" class="flex flex-col items-center justify-center border-2 border-dashed border-zinc-700 hover:border-zinc-500 rounded-2xl p-8 text-center cursor-pointer transition bg-zinc-950/50">
+              <svg class="w-8 h-8 accent-text mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"/>
+                <circle cx="6" cy="18" r="3"/>
+                <circle cx="18" cy="16" r="3"/>
+              </svg>
+              <span class="text-sm font-medium text-zinc-100">Datei hier ablegen oder klicken</span>
+              <span id="loadedFileName" class="text-xs text-zinc-400 mt-1.5">Keine Datei geladen</span>
+              <input id="localAudioInput" type="file" accept="audio/*" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Spotify Link / Metadata -->
+          <div class="rounded-2xl bg-card border border-zinc-800 p-5 space-y-3.5">
+            <div>
+              <h2 class="text-base font-bold text-white">2. Spotify-Link &amp; Song-Daten</h2>
+              <p class="text-xs text-zinc-400 mt-1">Link reinwerfen → Embed wird automatisch erzeugt und für den Companion-Modus vorbereitet.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Spotify Track-URL oder URI (optional)</label>
+              <input id="inpSpotifyUrl" type="text" placeholder="https://open.spotify.com/track/..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white accent-ring" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Songtitel</label>
+                <input id="inpTitle" type="text" placeholder="z. B. Bohemien..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white accent-ring" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Artist</label>
+                <input id="inpArtist" type="text" placeholder="z. B. Bandname" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white accent-ring" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Wer singt? (optional)</label>
+                <input id="inpSinger" type="text" placeholder="z. B. Team Küche" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white accent-ring" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Dauer Companion-Timer (mm:ss)</label>
+                <input id="inpDuration" type="text" value="03:30" placeholder="03:30" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white font-mono accent-ring" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="lookupLyricsBtn" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-sm font-medium text-white transition">
+                Online-Lyrics anfragen (optional)
+              </button>
+              <button id="useSpotifyModeBtn" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-sm font-semibold text-emerald-200 transition">
+                Als Spotify-Track laden
+              </button>
+            </div>
+            <p id="lookupStatus" class="text-xs text-zinc-400 min-h-[16px]"></p>
+          </div>
+        </div>
+
+        <!-- LRC Text Editor -->
+        <div class="rounded-2xl bg-card border border-zinc-800 p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Songtext / LRC-Datei</h2>
+              <p class="text-xs text-zinc-400">Akzeptiert fertige <code class="text-zinc-200">[00:12.50] Zeile</code>-Formate oder reinen Text ohne Zeitstempel (für Tap-to-Sync).</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-100 cursor-pointer">
+                .lrc / .txt importieren
+                <input id="lrcFileInput" type="file" accept=".lrc,.txt" class="hidden" />
+              </label>
+              <button id="exportLrcBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-100">
+                .lrc exportieren
+              </button>
+            </div>
+          </div>
+
+          <textarea id="inpLrcText" rows="9" placeholder="[00:04.00] Erste Zeile hier&#10;[00:08.50] Zweite Zeile..." class="w-full p-3.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm font-mono text-zinc-100 accent-ring leading-relaxed"></textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-zinc-500">Tipp: Reiner Text ohne <code class="text-zinc-300">[mm:ss]</code> wird zum direkten Mitsingen gleichmäßig verteilt – oder du taktest ihn im Tab „Tap-to-Sync“ exakt ein.</span>
+            <div class="flex flex-wrap gap-2">
+              <button id="applyToStageBtn" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-sm font-semibold text-white">
+                Sofort auf Bühne
+              </button>
+              <button id="saveToSetlistBtn" class="px-4 py-2 rounded-xl accent-bg text-zinc-950 text-sm font-bold hover:opacity-90 transition">
+                In Setlist speichern &amp; laden
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: TAP-TO-SYNC STUDIO -->
+      <section id="tab-sync" class="tab-panel hidden space-y-4">
+        <div class="rounded-2xl bg-card border border-zinc-800 p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Tap-to-Sync Studio</h2>
+              <p class="text-xs text-zinc-400 mt-1">Text starten, Audio (oder Spotify-Timer) laufen lassen und bei jedem Zeileneinsatz auf <strong class="accent-text">JETZT stempeln</strong> oder <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">T</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">Enter</kbd> drücken.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="syncLoadFromEditorBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-100">Zeilen aus Editor holen</button>
+              <button id="syncResetStampsBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-100">Stempel leeren</button>
+              <button id="syncCommitBtn" class="px-3.5 py-1.5 rounded-lg accent-bg text-zinc-950 text-xs font-bold hover:opacity-90">Übernehmen &amp; auf Bühne</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-zinc-950 border border-zinc-800">
+            <button id="syncStampBtn" class="px-6 py-3 rounded-xl accent-bg text-zinc-950 font-black text-sm tracking-wide hover:opacity-90 active:scale-[0.98] transition">
+              JETZT stempeln (<span id="syncClockLabel" class="font-mono">00:00.00</span>)
+            </button>
+            <button id="syncUndoBtn" class="px-4 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-sm font-medium text-zinc-200">
+              Letzte zurück
+            </button>
+            <span id="syncProgressLabel" class="text-xs text-zinc-400 ml-auto font-mono">0 / 0 Zeilen</span>
+          </div>
+
+          <div id="syncLineList" class="space-y-1.5 max-h-[420px] overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <!-- TAB: SETLIST -->
+      <section id="tab-setlist" class="tab-panel hidden space-y-4">
+        <div class="rounded-2xl bg-card border border-zinc-800 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Gespeicherte Setlist</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Alles liegt lokal in deinem Browser (<code class="text-zinc-300">localStorage</code>). Lokale MP3s musst du nach einem Reload kurz neu wählen, die Texte bleiben erhalten.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="exportSetlistBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-100">Backup JSON</button>
+              <label class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-100 cursor-pointer">
+                Backup laden
+                <input id="importSetlistInput" type="file" accept=".json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <input id="setlistSearch" type="text" placeholder="Song, Artist oder Sänger filtern..." class="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white accent-ring" />
+
+          <div id="setlistContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- DOCKED PLAYER BAR -->
+    <footer class="fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-[#0b0d13]/95 backdrop-blur-lg">
+      <div class="max-w-7xl mx-auto px-4 py-3 space-y-2">
+        <!-- Seek Row -->
+        <div class="flex items-center gap-3">
+          <span id="timeCurr" class="text-[11px] font-mono text-zinc-300 w-10 text-right tabular-nums">00:00</span>
+          <input id="seekSlider" type="range" min="0" max="100" step="0.1" value="0" class="flex-1 h-1.5 cursor-pointer" />
+          <span id="timeTotal" class="text-[11px] font-mono text-zinc-400 w-10 tabular-nums">00:00</span>
+        </div>
+
+        <!-- Controls Row -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="prevSongBtn" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition" title="Vorheriger Song">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+            </button>
+            <button id="playPauseBtn" class="w-11 h-11 rounded-full accent-bg text-zinc-950 flex items-center justify-center hover:opacity-90 active:scale-95 transition shrink-0 shadow-lg" title="Start / Pause (Leertaste)">
+              <svg id="playIcon" class="w-5 h-5 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="pauseIcon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+            </button>
+            <button id="restartBtn" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition" title="Neustart (0:00)">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <button id="nextSongBtn" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition" title="Nächster Song">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+            </button>
+            <div class="hidden sm:block ml-2 min-w-0">
+              <div id="barTitle" class="text-sm font-semibold text-white truncate max-w-[200px]">–</div>
+              <div id="barArtist" class="text-[11px] text-zinc-400 truncate max-w-[200px]">–</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Quick Vocal-Cut -->
+            <div class="hidden md:flex items-center gap-2 bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-1.5">
+              <span class="text-[11px] text-zinc-400 whitespace-nowrap">Vocal-Cut</span>
+              <input id="vocalCutMini" type="range" min="0" max="100" value="85" class="w-24" />
+              <span id="vocalCutMiniVal" class="text-[11px] font-mono accent-text w-8 text-right">85%</span>
+            </div>
+
+            <!-- Volume -->
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-zinc-400 hidden sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <input id="volumeSlider" type="range" min="0" max="1" step="0.02" value="0.9" class="w-16 sm:w-24" title="Lautstärke" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- HIDDEN AUDIO ELEMENT FOR LOCAL FILES -->
+    <audio id="localAudio" preload="auto"></audio>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_SONGS = 'karodeck_songs_v1';
+      const STORAGE_PREFS = 'karodeck_prefs_v1';
+
+      const DEFAULT_PREFS = {
+        vocalCut: 85,
+        bassFreq: 180,
+        monoSafe: false,
+        fontSize: 40,
+        accent: 'cyan',
+        offset: 0,
+        preservePitch: true,
+        rate: 1,
+        volume: 0.9,
+        micGain: 0.8,
+        micEcho: 0.25
+      };
+
+      const DEMO_SONGS = [
+        {
+          id: 'demo-alb',
+          title: 'Nachtfahrt (Demo Synth)',
+          artist: 'KaroDeck Demo Engine',
+          singer: 'Warm-up',
+          mode: 'demo',
+          bpm: 118,
+          duration: 38,
+          spotifyUrl: '',
+          lrcText: [
+            '[00:00.00]♪ Intro – teste den Vocal-Cut rechts! ♪',
+            '[00:04.10]Straßen leer, der Bass drückt tief im Takt',
+            '[00:08.15]Keiner meckert, wenn ein Ton mal leicht versackt',
+            '[00:12.20]Schalt den Regler hoch und hör wie’s wirkt',
+            '[00:16.25]Wenn die Lead-Spur langsam in dem Mix verschwind’t',
+            '[00:20.30]Oben leuchtet hell das Bühnenlicht',
+            '[00:24.35]Perfekte Töne braucht man heute nicht',
+            '[00:28.40]Ob Wohnzimmer, Party oder Kellereck',
+            '[00:32.45]Ein Klick auf Play und alle singen weg!'
+          ].join('\n'),
+          melody: [
+            { t: 4.1, d: 0.45, f: 440 }, { t: 4.6, d: 0.45, f: 523.25 }, { t: 5.1, d: 0.8, f: 659.25 }, { t: 6.1, d: 0.6, f: 587.33 }, { t: 6.9, d: 0.9, f: 523.25 },
+            { t: 8.15, d: 0.4, f: 392 }, { t: 8.6, d: 0.4, f: 440 }, { t: 9.1, d: 0.8, f: 523.25 }, { t: 10.1, d: 0.7, f: 440 }, { t: 10.9, d: 0.9, f: 392 },
+            { t: 12.2, d: 0.45, f: 440 }, { t: 12.7, d: 0.45, f: 523.25 }, { t: 13.2, d: 0.8, f: 659.25 }, { t: 14.2, d: 0.6, f: 783.99 }, { t: 14.9, d: 0.9, f: 659.25 },
+            { t: 16.25, d: 0.5, f: 587.33 }, { t: 16.8, d: 0.5, f: 523.25 }, { t: 17.4, d: 0.9, f: 440 }, { t: 18.6, d: 1.2, f: 523.25 },
+            { t: 20.3, d: 0.45, f: 523.25 }, { t: 20.8, d: 0.45, f: 659.25 }, { t: 21.3, d: 0.9, f: 783.99 }, { t: 22.5, d: 1.2, f: 659.25 },
+            { t: 24.35, d: 0.45, f: 587.33 }, { t: 24.85, d: 0.45, f: 523.25 }, { t: 25.4, d: 0.9, f: 493.88 }, { t: 26.5, d: 1.2, f: 440 },
+            { t: 28.4, d: 0.4, f: 440 }, { t: 28.9, d: 0.4, f: 523.25 }, { t: 29.4, d: 0.8, f: 587.33 }, { t: 30.3, d: 1.2, f: 659.25 },
+            { t: 32.45, d: 0.45, f: 783.99 }, { t: 32.95, d: 0.5, f: 659.25 }, { t: 33.6, d: 0.8, f: 523.25 }, { t: 34.6, d: 1.8, f: 440 }
+          ]
+        },
+        {
+          id: 'demo-kaffee',
+          title: 'Kaffee & Kabelsalat (Demo)',
+          artist: 'KaroDeck Demo Engine',
+          singer: 'Team Couch',
+          mode: 'demo',
+          bpm: 126,
+          duration: 32,
+          spotifyUrl: '',
+          lrcText: [
+            '[00:00.00]♪ Einzähler – vier Takte Groove ♪',
+            '[00:03.80]Tasse voll, der Lötkolben glüht schon heiß',
+            '[00:07.60]Auf dem Tisch liegt Zeug, das keiner mehr genau weiß',
+            '[00:11.40]Ein paar Zeilen Text und schon steht der Beat',
+            '[00:15.20]Schreit den Refrain laut, egal ob schief oder schräg im Lied',
+            '[00:19.00]Tap-to-Sync an und den Takt erwischt',
+            '[00:22.80]Bis der letzte Stecker auf der Bühne zischt!'
+          ].join('\n'),
+          melody: [
+            { t: 3.8, d: 0.35, f: 523.25 }, { t: 4.2, d: 0.35, f: 587.33 }, { t: 4.6, d: 0.7, f: 659.25 }, { t: 5.5, d: 0.6, f: 587.33 }, { t: 6.3, d: 0.8, f: 523.25 },
+            { t: 7.6, d: 0.35, f: 392 }, { t: 8.0, d: 0.35, f: 440 }, { t: 8.4, d: 0.8, f: 493.88 }, { t: 9.4, d: 0.6, f: 523.25 }, { t: 10.2, d: 0.8, f: 392 },
+            { t: 11.4, d: 0.4, f: 440 }, { t: 11.9, d: 0.4, f: 523.25 }, { t: 12.4, d: 0.8, f: 659.25 }, { t: 13.5, d: 0.9, f: 587.33 },
+            { t: 15.2, d: 0.4, f: 523.25 }, { t: 15.7, d: 0.4, f: 659.25 }, { t: 16.2, d: 0.9, f: 783.99 }, { t: 17.3, d: 1.0, f: 659.25 },
+            { t: 19.0, d: 0.45, f: 659.25 }, { t: 19.6, d: 0.45, f: 587.33 }, { t: 20.2, d: 0.8, f: 523.25 }, { t: 21.2, d: 1.0, f: 440 },
+            { t: 22.8, d: 0.45, f: 523.25 }, { t: 23.4, d: 0.45, f: 587.33 }, { t: 24.0, d: 0.9, f: 659.25 }, { t: 25.2, d: 1.8, f: 523.25 }
+          ]
+        }
+      ];
+
+      // ---------- Helpers ----------
+      const $ = (id) => document.getElementById(id);
+      const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+      function safeGetLS(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch { return fallback; }
+      }
+      function safeSetLS(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+      function esc(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+      function fmtTime(sec, ms = false) {
+        if (!Number.isFinite(sec) || sec < 0) sec = 0;
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        const base = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        if (!ms) return base;
+        const cs = Math.floor((sec % 1) * 100);
+        return `${base}.${String(cs).padStart(2, '0')}`;
+      }
+      function parseDurationInput(str) {
+        const m = String(str || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return 210;
+        return Math.max(15, parseInt(m[1], 10) * 60 + parseInt(m[2], 10));
+      }
+      function extractSpotifyTrackId(url) {
+        if (!url) return null;
+        const match = String(url).match(/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/|spotify:track:)([A-Za-z0-9]+)/i);
+        return match ? match[1] : null;
+      }
+
+      let toastTimer = null;
+      function toast(msg, type = 'info') {
+        const el = $('toast');
+        el.textContent = msg;
+        el.className = 'fixed top-20 right-4 z-50 px-4 py-2.5 rounded-xl border text-sm shadow-2xl max-w-sm ' +
+          (type === 'err' ? 'bg-red-950/95 border-red-700 text-red-100' :
+           type === 'ok' ? 'bg-emerald-950/95 border-emerald-700 text-emerald-100' :
+           'bg-zinc-900/95 border-zinc-700 text-zinc-100');
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+      }
+
+      // ---------- LRC Parser ----------
+      function parseLrc(rawText, fallbackDuration = 180) {
+        const lines = [];
+        let headerOffsetSec = 0;
+        const rawLines = String(rawText || '').replace(/\r/g, '').split('\n');
+        const tsRegex = /\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+        let hasTimestamp = false;
+
+        for (const line of rawLines) {
+          const offsetMatch = line.match(/^\[offset:([+-]?\d+)\]$/i);
+          if (offsetMatch) {
+            headerOffsetSec = parseInt(offsetMatch[1], 10) / 1000;
+            continue;
+          }
+          if (/^\[(ti|ar|al|by|re|ve|length):/i.test(line)) continue;
+
+          const matches = [...line.matchAll(tsRegex)];
+          if (matches.length > 0) {
+            hasTimestamp = true;
+            const txt = line.replace(tsRegex, '').trim();
+            for (const m of matches) {
+              const min = parseInt(m[1], 10);
+              const sec = parseInt(m[2], 10);
+              let frac = 0;
+              if (m[3]) frac = parseInt(m[3], 10) / (m[3].length === 3 ? 1000 : m[3].length === 2 ? 100 : 10);
+              lines.push({ t: Math.max(0, min * 60 + sec + frac + headerOffsetSec), text: txt || '♪' });
+            }
+          }
+        }
+
+        if (hasTimestamp) {
+          lines.sort((a, b) => a.t - b.t);
+          return { lines, synced: true };
+        }
+
+        // Plain text fallback: evenly distribute so it scrolls immediately
+        const clean = rawLines.map((l) => l.trim()).filter(Boolean);
+        if (!clean.length) return { lines: [], synced: false };
+        const usable = Math.max(20, fallbackDuration - 6);
+        const step = usable / clean.length;
+        return {
+          lines: clean.map((text, idx) => ({ t: 2 + idx * step, text })),
+          synced: false
+        };
+      }
+
+      // ---------- State ----------
+      const state = {
+        prefs: { ...DEFAULT_PREFS, ...safeGetLS(STORAGE_PREFS, {}) },
+        songs: safeGetLS(STORAGE_SONGS, null),
+        currentSong: null,
+        parsedLyrics: [],
+        lyricsSynced: false,
+        activeTab: 'stage',
+        isPlaying: false,
+        localFileUrl: null,
+        localFileName: '',
+        // Companion timer
+        compPausedAt: 0,
+        compStartPerf: 0,
+        // Demo synth clock
+        demoPausedAt: 0,
+        demoStartPerf: 0,
+        demoTimer: null,
+        demoNextStep: 0,
+        demoNextMelIdx: 0,
+        // Tap-to-Sync
+        syncRows: [],
+        syncCursor: 0
+      };
+
+      if (!Array.isArray(state.songs) || state.songs.length === 0) {
+        state.songs = DEMO_SONGS.map((s) => ({ ...s }));
+        safeSetLS(STORAGE_SONGS, state.songs);
+      }
+
+      // ---------- Web Audio Engine ----------
+      const localAudio = $('localAudio');
+      let audioCtx = null;
+      let masterGain = null;
+      let limiter = null;
+      let analyser = null;
+      let demoVocalGain = null;
+      let demoMusicGain = null;
+
+      // Local vocal-cut graph nodes
+      let localWired = false;
+      let hiL, hiR, loL, loR;
+      let gHiL_L, gHiR_L, gHiL_R, gHiR_R;
+      let makeupGain;
+
+      // Live mic nodes
+      let micActive = false;
+      let micStream = null;
+      let micSource = null;
+      let micGainNode = null;
+      let micDelay = null;
+      let micFeedback = null;
+      let micEchoGain = null;
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = state.prefs.volume;
+
+          limiter = audioCtx.createDynamicsCompressor();
+          limiter.threshold.value = -2;
+          limiter.knee.value = 6;
+          limiter.ratio.value = 12;
+          limiter.attack.value = 0.005;
+          limiter.release.value = 0.1;
+
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.78;
+
+          masterGain.connect(limiter);
+          limiter.connect(analyser);
+          analyser.connect(audioCtx.destination);
+
+          demoMusicGain = audioCtx.createGain();
+          demoMusicGain.gain.value = 0.78;
+          demoMusicGain.connect(masterGain);
+
+          demoVocalGain = audioCtx.createGain();
+          demoVocalGain.gain.value = 1 - state.prefs.vocalCut / 100;
+          demoVocalGain.connect(masterGain);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function wireLocalAudioGraph() {
+        if (localWired) return;
+        const ctx = ensureAudioCtx();
+        const src = ctx.createMediaElementSource(localAudio);
+        const splitter = ctx.createChannelSplitter(2);
+        const merger = ctx.createChannelMerger(2);
+
+        hiL = ctx.createBiquadFilter(); hiL.type = 'highpass';
+        hiR = ctx.createBiquadFilter(); hiR.type = 'highpass';
+        loL = ctx.createBiquadFilter(); loL.type = 'lowpass';
+        loR = ctx.createBiquadFilter(); loR.type = 'lowpass';
+
+        gHiL_L = ctx.createGain();
+        gHiR_L = ctx.createGain();
+        gHiL_R = ctx.createGain();
+        gHiR_R = ctx.createGain();
+
+        makeupGain = ctx.createGain();
+
+        src.connect(splitter);
+        splitter.connect(hiL, 0);
+        splitter.connect(loL, 0);
+        splitter.connect(hiR, 1);
+        splitter.connect(loR, 1);
+
+        // High-band matrix (Mid-cancel)
+        hiL.connect(gHiL_L); gHiL_L.connect(merger, 0, 0);
+        hiR.connect(gHiR_L); gHiR_L.connect(merger, 0, 0);
+        hiL.connect(gHiL_R); gHiL_R.connect(merger, 0, 1);
+        hiR.connect(gHiR_R); gHiR_R.connect(merger, 0, 1);
+
+        // Bass bypass stays dry
+        loL.connect(merger, 0, 0);
+        loR.connect(merger, 0, 1);
+
+        merger.connect(makeupGain);
+        makeupGain.connect(masterGain);
+
+        localWired = true;
+        updateDspParams();
+      }
+
+      function updateDspParams() {
+        const k = state.prefs.vocalCut / 100;
+        const freq = state.prefs.bassFreq;
+        const mono = state.prefs.monoSafe;
+
+        if (demoVocalGain && audioCtx) {
+          demoVocalGain.gain.setTargetAtTime(1 - k, audioCtx.currentTime, 0.025);
+        }
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(state.prefs.volume, audioCtx.currentTime, 0.025);
+        }
+
+        if (localWired && audioCtx) {
+          hiL.frequency.value = freq;
+          hiR.frequency.value = freq;
+          loL.frequency.value = freq;
+          loR.frequency.value = freq;
+
+          if (!mono) {
+            // Stereo Mid/Side cancel: outL = hiL - k*hiR, outR = hiR - k*hiL
+            gHiL_L.gain.value = 1;
+            gHiR_L.gain.value = -k;
+            gHiL_R.gain.value = -k;
+            gHiR_R.gain.value = 1;
+          } else {
+            // Symmetrischer Mono-Box-Schutz: bei k=1 beide Kanäle (hiL - hiR) phasengleich
+            const a = 0.5 + 0.5 * k;
+            const b = 0.5 - 1.5 * k;
+            gHiL_L.gain.value = a;
+            gHiR_L.gain.value = b;
+            gHiL_R.gain.value = a;
+            gHiR_R.gain.value = b;
+          }
+          makeupGain.gain.value = 1 + k * 0.25;
+        }
+
+        localAudio.playbackRate = state.prefs.rate;
+        if ('preservesPitch' in localAudio) localAudio.preservesPitch = state.prefs.preservePitch;
+        else if ('webkitPreservesPitch' in localAudio) localAudio.webkitPreservesPitch = state.prefs.preservePitch;
+      }
+
+      // ---------- Demo Synth Sequencer ----------
+      function triggerKick(time) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.frequency.setValueAtTime(135, time);
+        osc.frequency.exponentialRampToValueAtTime(38, time + 0.14);
+        g.gain.setValueAtTime(0.65, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+        osc.connect(g); g.connect(demoMusicGain);
+        osc.start(time); osc.stop(time + 0.26);
+      }
+
+      function triggerHat(time, accent = false) {
+        const bufSize = Math.floor(audioCtx.sampleRate * 0.045);
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = accent ? 6500 : 8500;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(accent ? 0.14 : 0.06, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+        src.connect(hp); hp.connect(g); g.connect(demoMusicGain);
+        src.start(time); src.stop(time + 0.05);
+      }
+
+      function triggerBass(time, freq, dur) {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, time);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 340;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.28, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+        osc.connect(lp); lp.connect(g); g.connect(demoMusicGain);
+        osc.start(time); osc.stop(time + dur + 0.02);
+      }
+
+      function triggerDemoVocal(time, freq, dur) {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.8;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.001, time);
+        g.gain.linearRampToValueAtTime(0.32, time + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, time + Math.max(0.08, dur));
+        osc.connect(bp); bp.connect(g); g.connect(demoVocalGain);
+        osc.start(time); osc.stop(time + dur + 0.03);
+      }
+
+      function stopDemoTimer() {
+        if (state.demoTimer) {
+          clearInterval(state.demoTimer);
+          state.demoTimer = null;
+        }
+      }
+
+      function startDemoSequencer() {
+        stopDemoTimer();
+        ensureAudioCtx();
+        const song = state.currentSong;
+        const bpm = song.bpm || 118;
+        const beatSec = 60 / bpm;
+        const bassProg = song.id === 'demo-kaffee'
+          ? [130.81, 98.0, 110.0, 87.31] // C-G-Am-F
+          : [110.0, 87.31, 130.81, 98.0]; // Am-F-C-G
+        const melody = song.melody || [];
+
+        const startSec = state.demoPausedAt;
+        state.demoStartPerf = performance.now() - startSec * 1000;
+        state.demoNextStep = Math.floor(startSec / (beatSec / 2));
+        state.demoNextMelIdx = melody.findIndex((n) => n.t >= startSec);
+        if (state.demoNextMelIdx < 0) state.demoNextMelIdx = melody.length;
+
+        state.demoTimer = setInterval(() => {
+          if (!state.isPlaying || !state.currentSong || state.currentSong.mode !== 'demo') return;
+          const nowSong = (performance.now() - state.demoStartPerf) / 1000;
+          const dur = song.duration || 36;
+          if (nowSong >= dur) {
+            pausePlayback();
+            seekTo(0);
+            return;
+          }
+
+          const lookAhead = 0.14;
+          const stepDur = beatSec / 2;
+          while (state.demoNextStep * stepDur < nowSong + lookAhead) {
+            const stepSongTime = state.demoNextStep * stepDur;
+            const delta = Math.max(0, stepSongTime - nowSong);
+            const tAudio = audioCtx.currentTime + delta;
+            if (stepSongTime < dur - 0.1) {
+              if (state.demoNextStep % 2 === 0) {
+                triggerKick(tAudio);
+                const barIdx = Math.floor(state.demoNextStep / 8) % bassProg.length;
+                triggerBass(tAudio, bassProg[barIdx], beatSec * 0.85);
+              } else {
+                triggerHat(tAudio, state.demoNextStep % 4 === 3);
+              }
+            }
+            state.demoNextStep++;
+          }
+
+          while (state.demoNextMelIdx < melody.length && melody[state.demoNextMelIdx].t < nowSong + lookAhead) {
+            const n = melody[state.demoNextMelIdx];
+            const delta = Math.max(0, n.t - nowSong);
+            triggerDemoVocal(audioCtx.currentTime + delta, n.f, n.d);
+            state.demoNextMelIdx++;
+          }
+        }, 40);
+      }
+
+      // ---------- Live Mic ----------
+      async function toggleMic() {
+        const btn = $('micToggleBtn');
+        const ctrl = $('micControls');
+        if (micActive) {
+          if (micStream) micStream.getTracks().forEach((t) => t.stop());
+          if (micSource) micSource.disconnect();
+          micActive = false;
+          btn.textContent = 'Mic starten';
+          btn.classList.remove('bg-emerald-600', 'border-emerald-500');
+          ctrl.classList.add('opacity-50', 'pointer-events-none');
+          toast('Mikrofon aus.');
+          return;
+        }
+        try {
+          const ctx = ensureAudioCtx();
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+          micSource = ctx.createMediaStreamSource(micStream);
+          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 95;
+          micGainNode = ctx.createGain(); micGainNode.gain.value = state.prefs.micGain;
+          micDelay = ctx.createDelay(1.0); micDelay.delayTime.value = 0.21;
+          micFeedback = ctx.createGain(); micFeedback.gain.value = 0.26;
+          micEchoGain = ctx.createGain(); micEchoGain.gain.value = state.prefs.micEcho;
+
+          micSource.connect(hp);
+          hp.connect(micGainNode);
+          micGainNode.connect(masterGain);
+
+          micGainNode.connect(micDelay);
+          micDelay.connect(micFeedback);
+          micFeedback.connect(micDelay);
+          micDelay.connect(micEchoGain);
+          micEchoGain.connect(masterGain);
+
+          micActive = true;
+          btn.textContent = 'Mic stoppen';
+          btn.classList.add('bg-emerald-600', 'border-emerald-500');
+          ctrl.classList.remove('opacity-50', 'pointer-events-none');
+          toast('Mikro aktiv – Kopfhörer auf!', 'ok');
+        } catch (err) {
+          toast('Mikrofon-Zugriff verweigert oder nicht verfügbar.', 'err');
+        }
+      }
+
+      // ---------- Playback Abstraction ----------
+      function getSongDuration() {
+        const s = state.currentSong;
+        if (!s) return 0;
+        if (s.mode === 'local') return Number.isFinite(localAudio.duration) ? localAudio.duration : (s.duration || 0);
+        if (s.mode === 'demo') return s.duration || 36;
+        const lastLyric = state.parsedLyrics.length ? state.parsedLyrics[state.parsedLyrics.length - 1].t + 10 : 0;
+        return Math.max(s.duration || 210, lastLyric);
+      }
+
+      function getCurrentTime() {
+        const s = state.currentSong;
+        if (!s) return 0;
+        if (s.mode === 'local') return localAudio.currentTime || 0;
+        if (s.mode === 'demo') {
+          return state.isPlaying
+            ? Math.min(getSongDuration(), (performance.now() - state.demoStartPerf) / 1000)
+            : state.demoPausedAt;
+        }
+        return state.isPlaying
+          ? Math.min(getSongDuration(), (performance.now() - state.compStartPerf) / 1000)
+          : state.compPausedAt;
+      }
+
+      function updatePlayButtons() {
+        $('playIcon').classList.toggle('hidden', state.isPlaying);
+        $('pauseIcon').classList.toggle('hidden', !state.isPlaying);
+      }
+
+      async function startPlayback() {
+        const s = state.currentSong;
+        if (!s) return;
+
+        if (s.mode === 'local') {
+          if (!state.localFileUrl) {
+            toast('Bitte unter „Spotify & Datei“ erst die Audiodatei neu wählen.', 'err');
+            switchTab('source');
+            return;
+          }
+          wireLocalAudioGraph();
+          ensureAudioCtx();
+          try {
+            await localAudio.play();
+            state.isPlaying = true;
+          } catch {
+            toast('Wiedergabe konnte nicht gestartet werden.', 'err');
+          }
+        } else if (s.mode === 'demo') {
+          state.isPlaying = true;
+          startDemoSequencer();
+        } else {
+          // Spotify companion timer
+          state.isPlaying = true;
+          state.compStartPerf = performance.now() - state.compPausedAt * 1000;
+        }
+        updatePlayButtons();
+      }
+
+      function pausePlayback() {
+        const s = state.currentSong;
+        if (s && s.mode === 'demo' && state.isPlaying) {
+          state.demoPausedAt = getCurrentTime();
+        } else if (s && s.mode === 'spotify' && state.isPlaying) {
+          state.compPausedAt = getCurrentTime();
+        }
+        stopDemoTimer();
+        if (!localAudio.paused) localAudio.pause();
+        state.isPlaying = false;
+        updatePlayButtons();
+      }
+
+      function togglePlayback() {
+        if (state.isPlaying) pausePlayback();
+        else startPlayback();
+      }
+
+      function seekTo(sec) {
+        const dur = getSongDuration() || 100;
+        const target = clamp(sec, 0, dur);
+        const s = state.currentSong;
+        if (!s) return;
+        if (s.mode === 'local') {
+          localAudio.currentTime = target;
+        } else if (s.mode === 'demo') {
+          state.demoPausedAt = target;
+          if (state.isPlaying) startDemoSequencer();
+        } else {
+          state.compPausedAt = target;
+          if (state.isPlaying) state.compStartPerf = performance.now() - target * 1000;
+        }
+      }
+
+      localAudio.addEventListener('ended', () => {
+        state.isPlaying = false;
+        updatePlayButtons();
+      });
+
+      // ---------- Song Loading ----------
+      function loadSong(song, autoFillForm = true) {
+        pausePlayback();
+        state.currentSong = song;
+        state.demoPausedAt = 0;
+        state.compPausedAt = 0;
+
+        const durGuess = song.duration || (song.mode === 'local' && Number.isFinite(localAudio.duration) ? localAudio.duration : 210);
+        const parsed = parseLrc(song.lrcText || '', durGuess);
+        state.parsedLyrics = parsed.lines;
+        state.lyricsSynced = parsed.synced;
+
+        $('stageTitle').textContent = song.title || 'Ohne Titel';
+        $('stageArtist').textContent = song.artist || 'Unbekannt';
+        $('barTitle').textContent = song.title || 'Ohne Titel';
+        $('barArtist').textContent = song.artist || 'Unbekannt';
+
+        const badge = $('stageModeBadge');
+        const dspNote = $('dspModeNote');
+        if (song.mode === 'local') {
+          badge.textContent = state.localFileUrl ? 'Lokale Datei (Vocal-Cut)' : 'Datei neu wählen';
+          dspNote.textContent = 'Web Audio: Mid/Side + Bass-Bypass';
+        } else if (song.mode === 'demo') {
+          badge.textContent = 'Demo Synth';
+          dspNote.textContent = 'Demo: Direct-Mute Lead';
+        } else {
+          badge.textContent = 'Spotify Companion';
+          dspNote.textContent = 'Hinweis: Nur für lokale Dateien aktiv';
+        }
+
+        const singerEl = $('stageSingerBadge');
+        if (song.singer) {
+          singerEl.textContent = `Am Mikro: ${song.singer}`;
+          singerEl.classList.remove('hidden');
+        } else {
+          singerEl.classList.add('hidden');
+        }
+
+        // Spotify embed
+        const trackId = extractSpotifyTrackId(song.spotifyUrl);
+        if (trackId) {
+          $('spotifyEmbedCard').classList.remove('hidden');
+          $('spotifyEmbedContainer').innerHTML =
+            `<iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/${encodeURIComponent(trackId)}?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
+        } else {
+          $('spotifyEmbedCard').classList.add('hidden');
+          $('spotifyEmbedContainer').innerHTML = '';
+        }
+
+        if (autoFillForm) {
+          $('inpTitle').value = song.title || '';
+          $('inpArtist').value = song.artist || '';
+          $('inpSinger').value = song.singer || '';
+          $('inpSpotifyUrl').value = song.spotifyUrl || '';
+          $('inpLrcText').value = song.lrcText || '';
+          const d = song.duration || 210;
+          $('inpDuration').value = fmtTime(d, false);
+        }
+
+        loadSyncRowsFromText(song.lrcText || '');
+        updateDspParams();
+        renderLyricsAt(0);
+      }
+
+      // ---------- Stage Rendering Loop ----------
+      const vizCanvas = $('vizCanvas');
+      const vizCtx = vizCanvas.getContext('2d');
+      let lastVizW = 0;
+
+      function getAccentHex() {
+        const map = { cyan: '#22d3ee', violet: '#a78bfa', emerald: '#34d399', amber: '#fbbf24' };
+        return map[state.prefs.accent] || '#22d3ee';
+      }
+
+      function renderVisualizer(nowSec) {
+        const rect = vizCanvas.getBoundingClientRect();
+        const w = Math.max(100, Math.floor(rect.width * (window.devicePixelRatio || 1)));
+        const h = Math.max(40, Math.floor(rect.height * (window.devicePixelRatio || 1)));
+        if (vizCanvas.width !== w || vizCanvas.height !== h || lastVizW !== w) {
+          vizCanvas.width = w; vizCanvas.height = h; lastVizW = w;
+        }
+        vizCtx.clearRect(0, 0, w, h);
+
+        const bars = 42;
+        const gap = w / bars;
+        const accent = getAccentHex();
+        let dataArr = null;
+        if (analyser && state.isPlaying && state.currentSong && state.currentSong.mode !== 'spotify') {
+          dataArr = new Uint8Array(analyser.frequencyBinCount);
+          analyser.getByteFrequencyData(dataArr);
+        }
+
+        for (let i = 0; i < bars; i++) {
+          let norm;
+          if (dataArr) {
+            const idx = Math.floor((i / bars) * (dataArr.length * 0.72));
+            norm = dataArr[idx] / 255;
+          } else if (state.isPlaying) {
+            norm = 0.18 + 0.35 * Math.abs(Math.sin(nowSec * 3.8 + i * 0.42));
+          } else {
+            norm = 0.08 + 0.05 * Math.abs(Math.sin(nowSec * 1.4 + i * 0.5));
+          }
+          const barH = Math.max(4, norm * (h - 10));
+          const x = i * gap + 2;
+          const bw = Math.max(2, gap - 4);
+          vizCtx.fillStyle = accent;
+          vizCtx.globalAlpha = 0.3 + norm * 0.7;
+          vizCtx.fillRect(x, h - barH - 4, bw, barH);
+        }
+        vizCtx.globalAlpha = 1;
+      }
+
+      function renderLyricsAt(rawSec) {
+        const lyricSec = rawSec + state.prefs.offset;
+        const lines = state.parsedLyrics;
+        const prevEl = $('lyricPrev');
+        const currEl = $('lyricCurr');
+        const next1El = $('lyricNext1');
+        const next2El = $('lyricNext2');
+        const barFill = $('lyricBarFill');
+        const cueDots = $('cueDots');
+        const cueNum = $('cueNum');
+
+        if (!lines.length) {
+          prevEl.textContent = '';
+          currEl.textContent = 'Noch kein Songtext hinterlegt';
+          currEl.style.setProperty('--prog', '0%');
+          barFill.style.setProperty('--prog', '0%');
+          next1El.textContent = 'Wechsle zu „Spotify & Datei“ und füg Lyrics ein.';
+          next2El.textContent = '';
+          cueDots.classList.add('hidden');
+          return;
+        }
+
+        let idx = -1;
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i].t <= lyricSec) idx = i;
+          else break;
+        }
+
+        // Countdown cue before first line or after long gap
+        const nextUpcoming = lines[idx + 1];
+        if (nextUpcoming) {
+          const untilNext = nextUpcoming.t - lyricSec;
+          const gapLen = idx >= 0 ? (nextUpcoming.t - lines[idx].t) : nextUpcoming.t;
+          if (untilNext > 0 && untilNext <= 3.2 && (idx === -1 || gapLen > 5.0) && state.isPlaying) {
+            cueDots.classList.remove('hidden');
+            cueDots.classList.add('flex');
+            cueNum.textContent = String(Math.ceil(untilNext));
+          } else {
+            cueDots.classList.add('hidden');
+            cueDots.classList.remove('flex');
+          }
+        } else {
+          cueDots.classList.add('hidden');
+        }
+
+        if (idx === -1) {
+          prevEl.textContent = '';
+          currEl.textContent = '♪ Intro läuft… ♪';
+          const introProg = lines[0].t > 0 ? clamp((lyricSec / lines[0].t) * 100, 0, 100) : 0;
+          currEl.style.setProperty('--prog', `${introProg}%`);
+          barFill.style.setProperty('--prog', `${introProg}%`);
+          next1El.textContent = lines[0]?.text || '';
+          next2El.textContent = lines[1]?.text || '';
+          return;
+        }
+
+        prevEl.textContent = idx > 0 ? lines[idx - 1].text : '';
+        currEl.textContent = lines[idx].text;
+        next1El.textContent = lines[idx + 1]?.text || '';
+        next2El.textContent = lines[idx + 2]?.text || '';
+
+        const startT = lines[idx].t;
+        const endT = lines[idx + 1] ? lines[idx + 1].t : Math.max(startT + 5, getSongDuration());
+        const prog = clamp(((lyricSec - startT) / Math.max(0.5, endT - startT)) * 100, 0, 100);
+        currEl.style.setProperty('--prog', `${prog}%`);
+        barFill.style.setProperty('--prog', `${prog}%`);
+      }
+
+      let rafSeeking = false;
+      function frame() {
+        const t = getCurrentTime();
+        const dur = getSongDuration();
+        $('timeCurr').textContent = fmtTime(t);
+        $('timeTotal').textContent = fmtTime(dur);
+        $('syncClockLabel').textContent = fmtTime(t, true);
+
+        if (!rafSeeking && dur > 0) {
+          $('seekSlider').max = dur;
+          $('seekSlider').value = Math.min(t, dur);
+        }
+
+        if (state.currentSong && state.currentSong.mode === 'spotify' && state.isPlaying && t >= dur) {
+          pausePlayback();
+        }
+
+        renderLyricsAt(t);
+        renderVisualizer(performance.now() / 1000);
+        requestAnimationFrame(frame);
+      }
+
+      // ---------- Tap-to-Sync Studio ----------
+      function loadSyncRowsFromText(raw) {
+        const tsStrip = /\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/g;
+        const rows = String(raw || '').replace(/\r/g, '').split('\n')
+          .filter((l) => !/^\[(ti|ar|al|offset|by|re|ve|length):/i.test(l.trim()))
+          .map((l) => {
+            const m = l.match(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/);
+            let t = null;
+            if (m) {
+              const frac = m[3] ? parseInt(m[3], 10) / (m[3].length === 3 ? 1000 : m[3].length === 2 ? 100 : 10) : 0;
+              t = parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + frac;
+            }
+            return { text: l.replace(tsStrip, '').trim(), t };
+          })
+          .filter((r) => r.text.length > 0);
+        state.syncRows = rows;
+        const firstEmpty = rows.findIndex((r) => r.t === null);
+        state.syncCursor = firstEmpty >= 0 ? firstEmpty : 0;
+        renderSyncList();
+      }
+
+      function renderSyncList() {
+        const list = $('syncLineList');
+        const stamped = state.syncRows.filter((r) => r.t !== null).length;
+        $('syncProgressLabel').textContent = `${stamped} / ${state.syncRows.length} Zeilen`;
+
+        if (!state.syncRows.length) {
+          list.innerHTML = '<p class="text-sm text-zinc-500 py-6 text-center">Noch keine Zeilen da. Füg unter „Spotify & Datei“ deinen Songtext ein.</p>';
+          return;
+        }
+        list.innerHTML = state.syncRows.map((r, i) => {
+          const isCurr = i === state.syncCursor;
+          return `
+            <div data-sync-idx="${i}" class="sync-row flex items-center gap-3 px-3 py-2 rounded-xl border text-sm cursor-pointer transition ${
+              isCurr ? 'accent-soft-bg border-zinc-500 text-white font-semibold' : 'bg-zinc-950/70 border-zinc-800/80 text-zinc-300 hover:border-zinc-700'
+            }">
+              <span class="font-mono text-xs w-16 shrink-0 ${r.t !== null ? 'accent-text' : 'text-zinc-600'}">
+                ${r.t !== null ? fmtTime(r.t, true) : '--:--.--'}
+              </span>
+              <span class="flex-1 truncate">${esc(r.text)}</span>
+              ${isCurr ? '<span class="text-[10px] uppercase tracking-wider accent-text">Nächste</span>' : ''}
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.sync-row').forEach((el) => {
+          el.addEventListener('click', () => {
+            state.syncCursor = parseInt(el.dataset.syncIdx, 10);
+            renderSyncList();
+          });
+        });
+
+        const activeEl = list.querySelector(`[data-sync-idx="${state.syncCursor}"]`);
+        if (activeEl) activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+
+      function stampCurrentSyncLine() {
+        if (!state.syncRows.length || state.syncCursor >= state.syncRows.length) return;
+        const now = getCurrentTime();
+        state.syncRows[state.syncCursor].t = now;
+        if (state.syncCursor < state.syncRows.length - 1) state.syncCursor++;
+        renderSyncList();
+      }
+
+      function buildLrcFromSyncRows() {
+        return state.syncRows.map((r) => {
+          const stamp = r.t !== null ? `[${fmtTime(r.t, true)}]` : '';
+          return `${stamp}${r.text}`;
+        }).join('\n');
+      }
+
+      // ---------- Setlist ----------
+      function renderSetlist() {
+        $('setlistCount').textContent = state.songs.length;
+        const q = ($('setlistSearch').value || '').toLowerCase().trim();
+        const filtered = state.songs.filter((s) =>
+          !q ||
+          (s.title || '').toLowerCase().includes(q) ||
+          (s.artist || '').toLowerCase().includes(q) ||
+          (s.singer || '').toLowerCase().includes(q)
+        );
+        const container = $('setlistContainer');
+        if (!filtered.length) {
+          container.innerHTML = '<div class="col-span-full text-center py-8 text-sm text-zinc-500">Keine passenden Songs gefunden.</div>';
+          return;
+        }
+        container.innerHTML = filtered.map((s) => {
+          const isCurr = state.currentSong && state.currentSong.id === s.id;
+          const badge = s.mode === 'demo' ? 'Demo' : s.mode === 'local' ? 'Datei' : 'Spotify';
+          return `
+            <div class="rounded-xl p-4 bg-zinc-950/80 border ${isCurr ? 'accent-border' : 'border-zinc-800'} flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">${badge}</span>
+                  ${s.singer ? `<span class="text-[11px] accent-text truncate">${esc(s.singer)}</span>` : ''}
+                </div>
+                <div class="font-semibold text-white truncate mt-1">${esc(s.title)}</div>
+                <div class="text-xs text-zinc-400 truncate">${esc(s.artist || 'Unbekannt')}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-play-id="${esc(s.id)}" class="px-3 py-1.5 rounded-lg accent-soft-bg accent-text text-xs font-semibold hover:opacity-85">Laden</button>
+                <button data-del-id="${esc(s.id)}" class="px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-900 text-xs" title="Löschen">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-play-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const s = state.songs.find((x) => x.id === btn.dataset.playId);
+            if (s) {
+              loadSong(s);
+              switchTab('stage');
+              toast(`„${s.title}“ geladen.`);
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-del-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.delId;
+            state.songs = state.songs.filter((x) => x.id !== id);
+            safeSetLS(STORAGE_SONGS, state.songs);
+            renderSetlist();
+            toast('Aus der Setlist entfernt.');
+          });
+        });
+      }
+
+      // ---------- UI Navigation & Prefs ----------
+      function switchTab(name) {
+        state.activeTab = name;
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        $(`tab-${name}`).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.dataset.tab === name;
+          b.className = 'tab-btn px-3 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap ' +
+            (active ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200');
+        });
+        if (name === 'setlist') renderSetlist();
+        if (name === 'sync') renderSyncList();
+      }
+
+      function applyPrefsToUI() {
+        document.body.dataset.accent = state.prefs.accent;
+        document.documentElement.style.setProperty('--stage-size', `${state.prefs.fontSize}px`);
+        document.querySelectorAll('[data-accent-pick]').forEach((b) => {
+          b.classList.toggle('ring-2', b.dataset.accentPick === state.prefs.accent);
+          b.classList.toggle('ring-white', b.dataset.accentPick === state.prefs.accent);
+        });
+
+        $('vocalCutSlider').value = state.prefs.vocalCut;
+        $('vocalCutMini').value = state.prefs.vocalCut;
+        $('vocalCutVal').textContent = `${state.prefs.vocalCut}%`;
+        $('vocalCutMiniVal').textContent = `${state.prefs.vocalCut}%`;
+
+        $('bassFreqSlider').value = state.prefs.bassFreq;
+        $('bassFreqVal').textContent = `${state.prefs.bassFreq} Hz`;
+        $('monoSafeCheck').checked = state.prefs.monoSafe;
+        $('rateSlider').value = state.prefs.rate;
+        $('rateVal').textContent = `${Number(state.prefs.rate).toFixed(2)}×`;
+        $('preservePitchCheck').checked = state.prefs.preservePitch;
+        $('volumeSlider').value = state.prefs.volume;
+        $('micGainSlider').value = Math.round(state.prefs.micGain * 100);
+        $('micGainVal').textContent = `${Math.round(state.prefs.micGain * 100)}%`;
+        $('micEchoSlider').value = Math.round(state.prefs.micEcho * 100);
+        $('micEchoVal').textContent = `${Math.round(state.prefs.micEcho * 100)}%`;
+        $('offsetReadout').textContent = `${state.prefs.offset >= 0 ? '+' : ''}${state.prefs.offset.toFixed(1)}s`;
+
+        updateDspParams();
+        safeSetLS(STORAGE_PREFS, state.prefs);
+      }
+
+      // ---------- File Handling ----------
+      function handleLocalAudioFile(file) {
+        if (!file) return;
+        if (state.localFileUrl) URL.revokeObjectURL(state.localFileUrl);
+        state.localFileUrl = URL.createObjectURL(file);
+        state.localFileName = file.name;
+        localAudio.src = state.localFileUrl;
+        $('loadedFileName').textContent = file.name;
+
+        // Guess title/artist from filename "Artist - Title.mp3"
+        const base = file.name.replace(/\.[^.]+$/, '');
+        if (!$('inpTitle').value.trim() || state.currentSong?.mode === 'demo') {
+          if (base.includes(' - ')) {
+            const [art, tit] = base.split(' - ');
+            $('inpArtist').value = art.trim();
+            $('inpTitle').value = tit.trim();
+          } else {
+            $('inpTitle').value = base.trim();
+          }
+        }
+
+        const newSong = {
+          id: `local-${Date.now()}`,
+          title: $('inpTitle').value.trim() || base,
+          artist: $('inpArtist').value.trim() || 'Lokale Datei',
+          singer: $('inpSinger').value.trim(),
+          mode: 'local',
+          duration: 0,
+          spotifyUrl: $('inpSpotifyUrl').value.trim(),
+          lrcText: $('inpLrcText').value
+        };
+
+        localAudio.onloadedmetadata = () => {
+          newSong.duration = localAudio.duration;
+          $('inpDuration').value = fmtTime(localAudio.duration);
+          if (state.currentSong && state.currentSong.id === newSong.id) {
+            state.parsedLyrics = parseLrc(newSong.lrcText, localAudio.duration).lines;
+          }
+        };
+
+        loadSong(newSong, false);
+        toast(`„${file.name}“ geladen – Vocal-Cut ist scharf!`, 'ok');
+      }
+
+      // ---------- Optional Public LRC Lookup ----------
+      async function lookupLyricsOnline() {
+        const artist = $('inpArtist').value.trim();
+        const title = $('inpTitle').value.trim();
+        const statusEl = $('lookupStatus');
+        if (!title) {
+          statusEl.textContent = 'Trag zumindest einen Songtitel ein.';
+          return;
+        }
+        statusEl.textContent = 'Suche synchronisierte Lyrics…';
+        try {
+          const url = `https://lrclib.net/api/search?track_name=${encodeURIComponent(title)}${artist ? '&artist_name=' + encodeURIComponent(artist) : ''}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!Array.isArray(data) || !data.length) {
+            statusEl.textContent = 'Kein Treffer gefunden. Text einfach unten reinkopieren & mit Tap-to-Sync einspielen.';
+            return;
+          }
+          const best = data.find((d) => d.syncedLyrics) || data[0];
+          const text = best.syncedLyrics || best.plainLyrics || '';
+          if (!text) {
+            statusEl.textContent = 'Treffer ohne Text erhalten – bitte manuell einfügen.';
+            return;
+          }
+          $('inpLrcText').value = text;
+          if (best.duration && !$('inpDuration').value) $('inpDuration').value = fmtTime(best.duration);
+          loadSyncRowsFromText(text);
+          statusEl.textContent = best.syncedLyrics
+            ? `Zeitsynchronisierte Lyrics geladen (${best.artistName} – ${best.trackName}).`
+            : `Text ohne Zeitstempel geladen – nutze „Tap-to-Sync“ fürs Timing.`;
+          toast('Lyrics übernommen!', 'ok');
+        } catch {
+          statusEl.textContent = 'Direktabfrage blockiert oder offline. Kopiere den Text manuell rein oder importiere eine .lrc-Datei.';
+        }
+      }
+
+      // ---------- Event Listeners ----------
+      document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.querySelectorAll('[data-accent-pick]').forEach((b) => b.addEventListener('click', () => {
+        state.prefs.accent = b.dataset.accentPick;
+        applyPrefsToUI();
+      }));
+
+      $('playPauseBtn').addEventListener('click', togglePlayback);
+      $('restartBtn').addEventListener('click', () => seekTo(0));
+      $('prevSongBtn').addEventListener('click', () => shiftSong(-1));
+      $('nextSongBtn').addEventListener('click', () => shiftSong(1));
+
+      function shiftSong(dir) {
+        if (!state.songs.length) return;
+        const idx = state.songs.findIndex((s) => state.currentSong && s.id === state.currentSong.id);
+        const nextIdx = (idx + dir + state.songs.length) % state.songs.length;
+        loadSong(state.songs[nextIdx]);
+      }
+
+      const seekEl = $('seekSlider');
+      seekEl.addEventListener('pointerdown', () => { rafSeeking = true; });
+      seekEl.addEventListener('input', () => { $('timeCurr').textContent = fmtTime(parseFloat(seekEl.value)); });
+      seekEl.addEventListener('change', () => {
+        seekTo(parseFloat(seekEl.value));
+        rafSeeking = false;
+      });
+
+      const onVocalChange = (val) => { state.prefs.vocalCut = parseInt(val, 10); applyPrefsToUI(); };
+      $('vocalCutSlider').addEventListener('input', (e) => onVocalChange(e.target.value));
+      $('vocalCutMini').addEventListener('input', (e) => onVocalChange(e.target.value));
+      $('bassFreqSlider').addEventListener('input', (e) => { state.prefs.bassFreq = parseInt(e.target.value, 10); applyPrefsToUI(); });
+      $('monoSafeCheck').addEventListener('change', (e) => { state.prefs.monoSafe = e.target.checked; applyPrefsToUI(); });
+      $('rateSlider').addEventListener('input', (e) => { state.prefs.rate = parseFloat(e.target.value); applyPrefsToUI(); });
+      $('preservePitchCheck').addEventListener('change', (e) => { state.prefs.preservePitch = e.target.checked; applyPrefsToUI(); });
+      $('volumeSlider').addEventListener('input', (e) => { state.prefs.volume = parseFloat(e.target.value); applyPrefsToUI(); });
+
+      $('micToggleBtn').addEventListener('click', toggleMic);
+      $('micGainSlider').addEventListener('input', (e) => {
+        state.prefs.micGain = parseInt(e.target.value, 10) / 100;
+        if (micGainNode && audioCtx) micGainNode.gain.setTargetAtTime(state.prefs.micGain, audioCtx.currentTime, 0.02);
+        applyPrefsToUI();
+      });
+      $('micEchoSlider').addEventListener('input', (e) => {
+        state.prefs.micEcho = parseInt(e.target.value, 10) / 100;
+        if (micEchoGain && audioCtx) micEchoGain.gain.setTargetAtTime(state.prefs.micEcho, audioCtx.currentTime, 0.02);
+        applyPrefsToUI();
+      });
+
+      document.querySelectorAll('[data-nudge]').forEach((b) => b.addEventListener('click', () => {
+        state.prefs.offset = Math.round((state.prefs.offset + parseFloat(b.dataset.nudge)) * 10) / 10;
+        applyPrefsToUI();
+      }));
+
+      $('fontMinusBtn').addEventListener('click', () => { state.prefs.fontSize = clamp(state.prefs.fontSize - 4, 22, 72); applyPrefsToUI(); });
+      $('fontPlusBtn').addEventListener('click', () => { state.prefs.fontSize = clamp(state.prefs.fontSize + 4, 22, 72); applyPrefsToUI(); });
+
+      function toggleFullscreen() {
+        const root = $('appRoot');
+        if (!document.fullscreenElement) root.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.();
+      }
+      $('fullscreenBtn').addEventListener('click', toggleFullscreen);
+      $('stageExitFsBtn').addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', () => {
+        $('stageExitFsBtn').classList.toggle('hidden', !document.fullscreenElement);
+      });
+
+      $('syncToSpotifyBtn').addEventListener('click', () => {
+        seekTo(0);
+        if (!state.isPlaying) startPlayback();
+        toast('Text-Timer ab 0:00 gestartet.');
+      });
+
+      // Local audio input & drag-drop
+      $('localAudioInput').addEventListener('change', (e) => handleLocalAudioFile(e.target.files[0]));
+      const dz = $('audioDropzone');
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('accent-border'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('accent-border'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault(); dz.classList.remove('accent-border');
+        const f = e.dataTransfer.files[0];
+        if (f && f.type.startsWith('audio/')) handleLocalAudioFile(f);
+      });
+
+      // LRC import/export
+      $('lrcFileInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          $('inpLrcText').value = String(r.result || '');
+          loadSyncRowsFromText($('inpLrcText').value);
+          toast(`Text aus „${f.name}“ geladen.`, 'ok');
+        };
+        r.readAsText(f);
+      });
+
+      $('exportLrcBtn').addEventListener('click', () => {
+        const text = $('inpLrcText').value || '';
+        const name = ($('inpTitle').value.trim() || 'song').replace(/[^a-z0-9äöüß_-]+/gi, '_') + '.lrc';
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+
+      $('lookupLyricsBtn').addEventListener('click', lookupLyricsOnline);
+
+      function buildSongFromForm(forceMode = null) {
+        const mode = forceMode || (state.localFileUrl && state.currentSong?.mode === 'local' ? 'local' : (extractSpotifyTrackId($('inpSpotifyUrl').value) ? 'spotify' : (state.currentSong?.mode || 'spotify')));
+        return {
+          id: state.currentSong && state.songs.some((x) => x.id === state.currentSong.id) && state.currentSong.mode !== 'demo'
+            ? state.currentSong.id
+            : `song-${Date.now()}`,
+          title: $('inpTitle').value.trim() || 'Unbenannter Song',
+          artist: $('inpArtist').value.trim() || 'Unbekannt',
+          singer: $('inpSinger').value.trim(),
+          mode,
+          duration: mode === 'local' && Number.isFinite(localAudio.duration) ? localAudio.duration : parseDurationInput($('inpDuration').value),
+          spotifyUrl: $('inpSpotifyUrl').value.trim(),
+          lrcText: $('inpLrcText').value
+        };
+      }
+
+      $('useSpotifyModeBtn').addEventListener('click', () => {
+        const url = $('inpSpotifyUrl').value.trim();
+        if (url && !extractSpotifyTrackId(url)) {
+          toast('Der Link sieht nicht nach einem Spotify-Track-Link aus.', 'err');
+          return;
+        }
+        const song = buildSongFromForm('spotify');
+        loadSong(song, false);
+        switchTab('stage');
+        toast('Spotify Companion bereit!', 'ok');
+      });
+
+      $('applyToStageBtn').addEventListener('click', () => {
+        const song = buildSongFromForm();
+        loadSong(song, false);
+        switchTab('stage');
+        toast('Auf Bühne geladen.');
+      });
+
+      $('saveToSetlistBtn').addEventListener('click', () => {
+        const song = buildSongFromForm();
+        const existingIdx = state.songs.findIndex((x) => x.id === song.id);
+        if (existingIdx >= 0) state.songs[existingIdx] = song;
+        else state.songs.unshift(song);
+        safeSetLS(STORAGE_SONGS, state.songs);
+        loadSong(song, false);
+        renderSetlist();
+        switchTab('stage');
+        toast(`„${song.title}“ gespeichert!`, 'ok');
+      });
+
+      // Tap-to-Sync listeners
+      $('syncLoadFromEditorBtn').addEventListener('click', () => {
+        loadSyncRowsFromText($('inpLrcText').value);
+        toast('Zeilen aus Editor übernommen.');
+      });
+      $('syncResetStampsBtn').addEventListener('click', () => {
+        state.syncRows.forEach((r) => { r.t = null; });
+        state.syncCursor = 0;
+        renderSyncList();
+      });
+      $('syncStampBtn').addEventListener('click', stampCurrentSyncLine);
+      $('syncUndoBtn').addEventListener('click', () => {
+        if (!state.syncRows.length) return;
+        const target = Math.max(0, state.syncCursor - 1);
+        state.syncRows[target].t = null;
+        state.syncCursor = target;
+        renderSyncList();
+      });
+      $('syncCommitBtn').addEventListener('click', () => {
+        const lrc = buildLrcFromSyncRows();
+        $('inpLrcText').value = lrc;
+        if (state.currentSong) {
+          state.currentSong.lrcText = lrc;
+          const idx = state.songs.findIndex((x) => x.id === state.currentSong.id);
+          if (idx >= 0) {
+            state.songs[idx].lrcText = lrc;
+            safeSetLS(STORAGE_SONGS, state.songs);
+          }
+          loadSong(state.currentSong, false);
+        }
+        switchTab('stage');
+        toast('Zeitstempel übernommen!', 'ok');
+      });
+
+      // Setlist search + JSON backup
+      $('setlistSearch').addEventListener('input', renderSetlist);
+      $('exportSetlistBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.songs, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'karodeck-setlist.json'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+      $('importSetlistInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const arr = JSON.parse(String(r.result || '[]'));
+            if (!Array.isArray(arr)) throw new Error();
+            state.songs = arr;
+            safeSetLS(STORAGE_SONGS, state.songs);
+            renderSetlist();
+            toast(`${arr.length} Songs importiert.`, 'ok');
+          } catch {
+            toast('Ungültige JSON-Datei.', 'err');
+          }
+        };
+        r.readAsText(f);
+      });
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlayback();
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault(); seekTo(getCurrentTime() - 5);
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault(); seekTo(getCurrentTime() + 5);
+        } else if (e.code === 'ArrowUp') {
+          e.preventDefault(); state.prefs.vocalCut = clamp(state.prefs.vocalCut + 10, 0, 100); applyPrefsToUI();
+        } else if (e.code === 'ArrowDown') {
+          e.preventDefault(); state.prefs.vocalCut = clamp(state.prefs.vocalCut - 10, 0, 100); applyPrefsToUI();
+        } else if (e.key.toLowerCase() === 'f') {
+          toggleFullscreen();
+        } else if (state.activeTab === 'sync' && (e.key.toLowerCase() === 't' || e.key === 'Enter')) {
+          e.preventDefault(); stampCurrentSyncLine();
+        }
+      });
+
+      // ---------- Init ----------
+      applyPrefsToUI();
+      switchTab('stage');
+      loadSong(state.songs[0]);
+      renderSetlist();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
